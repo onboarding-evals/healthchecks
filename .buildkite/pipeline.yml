@@ -1,0 +1,40 @@
+# Buildkite CI for healthchecks
+#
+# Mirrors the project's existing GitHub Actions checks (.github/workflows/).
+# Each step runs in a pinned python:3.12 container (the version the project's
+# mypy/coverage workflows pin and the minimum the README requires), sets up the
+# system libraries pycurl needs, and installs the pinned requirements itself, so
+# nothing is assumed to be present on the agent.
+
+agents:
+  queue: "linux-medium"
+
+steps:
+  - label: ":python: Unit tests (SQLite, Python 3.12)"
+    key: "tests-sqlite"
+    command:
+      - "apt-get update -qq"
+      - "apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    env:
+      SECRET_KEY: "dummy-key"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.12-bookworm"
+          propagate-environment: true
+
+  - label: ":mypy: Type check (mypy --strict, Python 3.12)"
+    key: "mypy"
+    command:
+      - "apt-get update -qq"
+      - "apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "touch hc/local_settings.py"
+      - "mypy --strict --show-traceback hc"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.12-bookworm"
+          propagate-environment: true

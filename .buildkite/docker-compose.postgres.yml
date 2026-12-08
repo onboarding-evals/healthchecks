@@ -1,0 +1,33 @@
+# Postgres service + app container for the Django test suite on PostgreSQL.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: hc
+      POSTGRES_PASSWORD: hc
+      POSTGRES_DB: hc
+
+  app:
+    image: python:3.12-bookworm
+    depends_on:
+      - postgres
+    working_dir: /workdir
+    volumes:
+      - "${BUILDKITE_BUILD_CHECKOUT_PATH}:/workdir"
+    environment:
+      SECRET_KEY: dummy-key
+      DB: postgres
+      DB_HOST: postgres
+      DB_USER: hc
+      DB_PASSWORD: hc
+      DB_NAME: hc
+    command:
+      - bash
+      - -ec
+      - |
+        apt-get update -qq
+        apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev postgresql-client
+        until pg_isready -h postgres -U hc -q; do echo "waiting for postgres"; sleep 1; done
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt -r requirements-dev.txt
+        python manage.py test

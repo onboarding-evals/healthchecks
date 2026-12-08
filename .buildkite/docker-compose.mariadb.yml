@@ -1,0 +1,32 @@
+# MariaDB service + app container for the Django test suite on MariaDB.
+services:
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: hc
+
+  app:
+    image: python:3.12-bookworm
+    depends_on:
+      - mariadb
+    working_dir: /workdir
+    volumes:
+      - "${BUILDKITE_BUILD_CHECKOUT_PATH}:/workdir"
+    environment:
+      SECRET_KEY: dummy-key
+      DB: mariadb
+      DB_HOST: mariadb
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: hc
+    command:
+      - bash
+      - -ec
+      - |
+        apt-get update -qq
+        apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev default-libmysqlclient-dev pkg-config default-mysql-client
+        until mariadb-admin ping -h mariadb -uroot -proot --silent; do echo "waiting for mariadb"; sleep 1; done
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt -r requirements-dev.txt mysqlclient
+        python manage.py test

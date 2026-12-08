@@ -1,23 +1,25 @@
 # Buildkite CI for healthchecks
 #
 # Mirrors the project's existing GitHub Actions checks (.github/workflows/).
-# Each step runs in a pinned python:3.12 container (the version the project's
-# mypy/coverage workflows pin and the minimum the README requires), sets up the
-# system libraries pycurl needs, and installs the pinned requirements itself, so
-# nothing is assumed to be present on the agent.
+# Each step sets up the system libraries pycurl needs and installs the pinned
+# requirements itself, so nothing is assumed to be present on the agent.
 
 agents:
   queue: "linux-medium"
 
+# Shared command for the SQLite unit-test steps (run on several Python versions).
+_sqlite_test_command: &sqlite_test_command
+  - "apt-get update -qq"
+  - "apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+  - "python -m pip install --upgrade pip"
+  - "pip install -r requirements.txt -r requirements-dev.txt"
+  - "python manage.py test"
+
 steps:
+  # ---- Rank 1: unit tests that need nothing but the code (SQLite) ----
   - label: ":python: Unit tests (SQLite, Python 3.12)"
-    key: "tests-sqlite"
-    command:
-      - "apt-get update -qq"
-      - "apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
-      - "python -m pip install --upgrade pip"
-      - "pip install -r requirements.txt -r requirements-dev.txt"
-      - "python manage.py test"
+    key: "tests-sqlite-312"
+    command: *sqlite_test_command
     env:
       SECRET_KEY: "dummy-key"
     plugins:
@@ -25,6 +27,7 @@ steps:
           image: "python:3.12-bookworm"
           propagate-environment: true
 
+  # ---- Rank 2: type checking ----
   - label: ":mypy: Type check (mypy --strict, Python 3.12)"
     key: "mypy"
     command:
@@ -37,4 +40,57 @@ steps:
     plugins:
       - docker#v5.11.0:
           image: "python:3.12-bookworm"
+          propagate-environment: true
+
+  # ---- Rank 4: tests that need a database service started in the build ----
+  - label: ":postgres: Unit tests (PostgreSQL 16, Python 3.12)"
+    key: "tests-postgres"
+    plugins:
+      - docker-compose#v5.10.0:
+          run: app
+          config: .buildkite/docker-compose.postgres.yml
+
+  - label: ":mysql: Unit tests (MySQL 8, Python 3.12)"
+    key: "tests-mysql"
+    plugins:
+      - docker-compose#v5.10.0:
+          run: app
+          config: .buildkite/docker-compose.mysql.yml
+
+  - label: ":database: Unit tests (MariaDB 11, Python 3.12)"
+    key: "tests-mariadb"
+    plugins:
+      - docker-compose#v5.10.0:
+          run: app
+          config: .buildkite/docker-compose.mariadb.yml
+
+  # ---- Rank 6: the same unit tests on more Python versions ----
+  - label: ":python: Unit tests (SQLite, Python 3.13)"
+    key: "tests-sqlite-313"
+    command: *sqlite_test_command
+    env:
+      SECRET_KEY: "dummy-key"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.13-bookworm"
+          propagate-environment: true
+
+  - label: ":python: Unit tests (SQLite, Python 3.14)"
+    key: "tests-sqlite-314"
+    command: *sqlite_test_command
+    env:
+      SECRET_KEY: "dummy-key"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.14-bookworm"
+          propagate-environment: true
+
+  - label: ":python: Unit tests (SQLite, Python 3.15)"
+    key: "tests-sqlite-315"
+    command: *sqlite_test_command
+    env:
+      SECRET_KEY: "dummy-key"
+    plugins:
+      - docker#v5.11.0:
+          image: "python:3.15-bookworm"
           propagate-environment: true

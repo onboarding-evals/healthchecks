@@ -1,0 +1,157 @@
+steps:
+  # ---------------------------------------------------------------------------
+  # Rank 1 — tests that need nothing but the code
+  # ---------------------------------------------------------------------------
+  - label: "🧪 Tests (sqlite, Python 3.12)"
+    key: "tests"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+
+  - label: "📊 Coverage (Python 3.12)"
+    key: "coverage"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt coverage"
+      - "coverage run --omit=*/tests/*,*/migrations/* --source=hc manage.py test"
+      - "coverage report"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+
+  # ---------------------------------------------------------------------------
+  # Rank 2 — type checking
+  # ---------------------------------------------------------------------------
+  - label: "🔍 Mypy type check (Python 3.12)"
+    key: "mypy"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "touch hc/local_settings.py"
+      - "mypy --strict --show-traceback hc"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+
+  # ---------------------------------------------------------------------------
+  # Rank 4 — tests that need a service started inside the build (a database)
+  # ---------------------------------------------------------------------------
+  - label: "🐘 Tests (postgres, Python 3.12)"
+    key: "tests-postgres"
+    command: "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt && python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker-compose#v5.17.0:
+          run: "app-postgres"
+          config: ".buildkite/docker-compose.yml"
+          volumes:
+            - ".:/workdir"
+
+  - label: "🐬 Tests (mysql, Python 3.12)"
+    key: "tests-mysql"
+    command: "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev default-libmysqlclient-dev pkg-config && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt mysqlclient && python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker-compose#v5.17.0:
+          run: "app-mysql"
+          config: ".buildkite/docker-compose.yml"
+          volumes:
+            - ".:/workdir"
+
+  - label: "🦭 Tests (mariadb, Python 3.12)"
+    key: "tests-mariadb"
+    command: "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev default-libmysqlclient-dev pkg-config && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt mysqlclient && python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker-compose#v5.17.0:
+          run: "app-mariadb"
+          config: ".buildkite/docker-compose.yml"
+          volumes:
+            - ".:/workdir"
+
+  # ---------------------------------------------------------------------------
+  # Rank 6 — the same test suite on more Python versions (sqlite)
+  # ---------------------------------------------------------------------------
+  - label: "🧪 Tests (sqlite, Python 3.13)"
+    key: "tests-py313"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.13-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+
+  - label: "🧪 Tests (sqlite, Python 3.14)"
+    key: "tests-py314"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.14-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+
+  - label: "🧪 Tests (sqlite, Python 3.15)"
+    key: "tests-py315"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.15-rc-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+
+  # ---------------------------------------------------------------------------
+  # Rank 7 — container image build (built, not pushed)
+  # ---------------------------------------------------------------------------
+  - label: "🐳 Docker image build (no push)"
+    key: "docker-build"
+    command: "DOCKER_BUILDKIT=1 docker build -f docker/Dockerfile -t healthchecks:ci ."
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-medium"

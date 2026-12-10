@@ -1,0 +1,64 @@
+steps:
+  - label: "🧪 Tests (sqlite, Python 3.12)"
+    key: "tests"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "python manage.py test"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    cache:
+      name: "pip"
+      paths:
+        - ".cache/pip"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+            - "PIP_CACHE_DIR=/workdir/.cache/pip"
+
+  - label: "📊 Coverage (Python 3.12)"
+    key: "coverage"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt coverage"
+      - "coverage run --omit=*/tests/*,*/migrations/* --source=hc manage.py test"
+      - "coverage report"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    cache:
+      name: "pip"
+      paths:
+        - ".cache/pip"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+          environment:
+            - "SECRET_KEY=dummy-key"
+            - "PIP_CACHE_DIR=/workdir/.cache/pip"
+
+  - label: "🔍 Mypy type check (Python 3.12)"
+    key: "mypy"
+    command:
+      - "apt-get update -qq && apt-get install -y --no-install-recommends libcurl4-openssl-dev libssl-dev"
+      - "python -m pip install --upgrade pip"
+      - "pip install -r requirements.txt -r requirements-dev.txt"
+      - "touch hc/local_settings.py"
+      - "mypy --strict --show-traceback hc"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    cache:
+      name: "pip"
+      paths:
+        - ".cache/pip"
+    plugins:
+      - docker#v5.14.0:
+          image: "python:3.12-bookworm"
+          environment:
+            - "PIP_CACHE_DIR=/workdir/.cache/pip"

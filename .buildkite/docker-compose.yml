@@ -37,7 +37,6 @@ services:
     working_dir: /workdir
     environment:
       SECRET_KEY: "dummy-key"
-      PIP_CACHE_DIR: "/workdir/.cache/pip"
       DB: "postgres"
       DB_HOST: "postgres"
       DB_USER: "postgres"
@@ -51,7 +50,6 @@ services:
     working_dir: /workdir
     environment:
       SECRET_KEY: "dummy-key"
-      PIP_CACHE_DIR: "/workdir/.cache/pip"
       DB: "mysql"
       DB_HOST: "mysql"
       DB_USER: "root"
@@ -65,7 +63,6 @@ services:
     working_dir: /workdir
     environment:
       SECRET_KEY: "dummy-key"
-      PIP_CACHE_DIR: "/workdir/.cache/pip"
       DB: "mariadb"
       DB_HOST: "mariadb"
       DB_USER: "root"

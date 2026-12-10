@@ -12,16 +12,11 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.12-bookworm"
           environment:
             - "SECRET_KEY=dummy-key"
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   - label: "📊 Coverage (Python 3.12)"
     key: "coverage"
@@ -34,16 +29,11 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.12-bookworm"
           environment:
             - "SECRET_KEY=dummy-key"
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   # ---------------------------------------------------------------------------
   # Rank 2 — type checking
@@ -59,15 +49,9 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.12-bookworm"
-          environment:
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   # ---------------------------------------------------------------------------
   # Rank 4 — tests that need a service started inside the build (a database)
@@ -78,10 +62,6 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker-compose#v5.17.0:
           run: "app-postgres"
@@ -95,10 +75,6 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker-compose#v5.17.0:
           run: "app-mysql"
@@ -112,10 +88,6 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker-compose#v5.17.0:
           run: "app-mariadb"
@@ -136,16 +108,11 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.13-bookworm"
           environment:
             - "SECRET_KEY=dummy-key"
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   - label: "🧪 Tests (sqlite, Python 3.14)"
     key: "tests-py314"
@@ -157,16 +124,11 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.14-bookworm"
           environment:
             - "SECRET_KEY=dummy-key"
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   - label: "🧪 Tests (sqlite, Python 3.15)"
     key: "tests-py315"
@@ -178,16 +140,11 @@ steps:
     timeout_in_minutes: 30
     agents:
       queue: "linux-small"
-    cache:
-      name: "pip"
-      paths:
-        - ".cache/pip"
     plugins:
       - docker#v5.14.0:
           image: "python:3.15-rc-bookworm"
           environment:
             - "SECRET_KEY=dummy-key"
-            - "PIP_CACHE_DIR=/workdir/.cache/pip"
 
   # ---------------------------------------------------------------------------
   # Rank 7 — container image build (built, not pushed)
